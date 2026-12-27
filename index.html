@@ -50,6 +50,23 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,5.5vw,62px);line-height:1.05;letter-
 .extra .num{background:#e3f2ff;color:#245485}
 .extra .part:nth-child(2) .num{background:#f1e9ff;color:#603b96}
 @media(max-width:480px){.result-nav{grid-template-columns:1fr}.result-link{min-height:66px;padding:11px}.result-icon{width:36px;height:36px}}
+.exam-card .num{background:#e5e7ff;color:#3e42a4}.exam-card-status{display:block;font-size:12px;font-weight:700;color:var(--teal);margin-top:3px}
+.exam-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}.exam-card{flex-wrap:nowrap;align-items:center}.exam-card-tier{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.exam-label{color:var(--teal);margin:15px 0 9px}.exam-instruction{margin-bottom:12px}
+.option.exam-selected{border-color:var(--accent);background:#e9eeff;color:#233b9e}.option.exam-selected .letter{background:#d5dfff;color:#233b9e}
+.exam-map .navnum.done{background:#e2f4f0;color:#07675c;border-color:#a5d5c9}
+.exam-score-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px auto;max-width:480px}
+.exam-score-grid div{border:1px solid var(--line);border-radius:14px;padding:12px;background:#f7f9ff}
+.exam-score-grid strong,.exam-score-grid span{display:block}.exam-score-grid span{font-size:21px;font-weight:750;color:var(--accent)}
+.exam-results{margin-top:24px}.written-review{padding:clamp(16px,3vw,26px);margin-bottom:12px}
+.written-review h3{font-size:20px;line-height:1.4}.written-review h4{margin:17px 0 0}
+.response-preview{background:#f3f6fc;border-radius:12px;padding:12px;margin-top:12px;overflow-wrap:anywhere}
+.response-preview p{white-space:pre-wrap;margin-top:5px}
+.criterion{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px}
+.criterion input{width:19px;height:19px;flex:none;accent-color:var(--teal)}.criterion b{white-space:nowrap;color:var(--muted)}
+.written-review .btn{margin-top:14px}.exam-review{background:white;border:1px solid var(--line);border-radius:12px;padding:12px 15px;margin:7px 0;overflow-wrap:anywhere}
+.exam-review summary{cursor:pointer;font-weight:650}.exam-review p{font-size:14px;margin-top:8px}
+@media(max-width:420px){.exam-score-grid{gap:6px}.exam-score-grid div{padding:8px}.exam-score-grid strong{font-size:12px}}
 </style>
 </head>
 <body>
@@ -79,17 +96,240 @@ const groups=[{name:'Correct answer is longest',items:BANK.filter(longest),kind:
  const caseIds=new Set([33,34,35,36,70,150,151,154,156,158,160,162,164,203,204,222,223]);
  const extras=[{name:'Similar questions',kind:'similar',items:BANK.filter(q=>relatedQuestions[q.id])},{name:'Case studies',kind:'cases',items:BANK.filter(q=>caseIds.has(q.id))}];
  const extraSets=[...groups,...extras];
+// Exam blueprints. Difficulty is an editorial estimate for practice.
+const examBlueprints=[
+ {easy:[2,8,10,19,32,47,50,71,90,92,93,95,97,152,157,163,173,207,208,224,260,266,277],
+  medium:[17,37,70,117,153,210,252,283,296],hard:[139,160,223],half:0,
+  written:[
+   [307,'Describe three characteristics and explain how each helps a thinker.',[
+    'Open-mindedness or willingness to consider alternatives','Uses evidence and reasons to judge claims','Acknowledges limits or revises beliefs when warranted']],
+   [309,'Explain three benefits of critical thinking.',[
+    'Better informed decisions','Clearer reasoning or problem solving','Reduced influence of bias or unsupported claims']],
+   [314,'Name and briefly explain the five CRAAP criteria. Group related criteria where useful.',[
+    'Currency and relevance are correctly explained','Authority and accuracy are correctly explained','Purpose or intent is correctly explained']],
+   [317,'Compare the three variables using a plant-growth experiment.',[
+    'Independent variable is what is changed, such as sunlight','Dependent variable is what is measured, such as growth','Controlled variables are kept constant, such as water']],
+   [318,'Outline all five IDEAL steps and explain their sequence.',[
+    'Identify and Define the problem','Explore strategies and Act on a plan','Look back and evaluate the outcome']]
+  ]},
+ {easy:[3,9,14,26,31,40,49,74,81,91,94,96,99,102,103,104,159,161,170,175,187,205,220,254,267,279],
+  medium:[35,39,114,115,167,177,215,217,268,285,293],hard:[135,169,223],half:10,
+  written:[
+   [312,'Discuss the three parts of critical thinking. Give an example showing how they work together.',[
+    'Names analysis','Explains analysis','Names and explains evaluation','Names and explains improvement','Gives a coherent example connecting the three']],
+   [313,'Explain clarity, evidence and logic in an argument. Illustrate them with a brief claim.',[
+    'States a clear claim','Explains clarity','Provides relevant evidence','Explains the relevance of the evidence','Connects the evidence logically to the conclusion']],
+   [316,'Describe the scientific method in order, explaining the role of each major stage.',[
+    'Observation and a research question','A testable hypothesis','A fair test or experiment','Analysis of data','A conclusion informed by evidence and further testing']]
+  ]},
+ {easy:[5,11,12,13,22,25,41,44,51,56,75,82,128,129,130,131,133,136,172,179,181,226,229,258,281],
+  medium:[34,36,83,116,119,158,204,235,242,288],hard:[135,180,223],half:6,
+  written:[
+   [308,'Describe four characteristics of an uncritical thinker.',[
+    'Accepts assumptions without questioning','Relies on emotion or first impressions alone','Ignores alternative viewpoints','Shows overconfidence or resists revision']],
+   [315,'Compare primary and secondary sources and give an example of each.',[
+    'Defines a primary source as first-hand or original','Defines a secondary source as interpretation or analysis','Gives a valid primary-source example','Gives a valid secondary-source example']],
+   [317,'Compare independent, dependent and controlled variables. Include a fair-test example.',[
+    'Defines the independent variable','Defines the dependent variable','Defines controlled variables','Applies all three correctly in an example']],
+   [318,'Describe the five IDEAL steps and explain why the final review matters.',[
+    'Identify and Define the problem','Explore possible strategies','Act on a plan and Look back to review the result']]
+  ]},
+ {easy:[4,7,15,23,28,42,45,55,65,67,72,86,101,105,123,125,141,186,192,232,265,280,294],
+  medium:[57,88,138,168,191,206,218,254,283,292],hard:[139,151,223],half:2,
+  written:[
+   [314,'Explain all five CRAAP criteria. Then explain how currency and authority affect an unsigned, old article about a fast-changing scientific topic.',[
+    'Explains Currency','Explains Relevance','Explains Authority','Explains Accuracy','Explains Purpose',
+    'Applies Currency to the old article','Applies Authority to the unsigned article']],
+   [316,'Describe the scientific method and apply it to a test of how sunlight affects plant growth.',[
+    'States an observation and research question','Proposes a testable hypothesis','States a prediction',
+    'Identifies sunlight as the independent variable','Identifies growth as the dependent variable',
+    'Identifies at least one controlled variable','Explains how to analyze the measurements',
+    'Draws a conclusion from evidence and considers replication']]
+  ]}
+];
+function examShuffle(items,seed){
+ const a=items.slice();let n=seed>>>0;
+ for(let i=a.length-1;i>0;i--){n=(Math.imul(n,1664525)+1013904223)>>>0;const j=n%(i+1);[a[i],a[j]]=[a[j],a[i]]}
+ return a;
+}
+function buildExam(bp,index){
+ const byId=new Map(BANK.map(q=>[q.id,q]));
+ const tiers=['easy','medium','hard'];
+ const choices=tiers.flatMap(tier=>bp[tier].map((id,i)=>{
+  const q=byId.get(id), options=examShuffle(q.options.map((text,j)=>({text,correct:j===q.answer})),id*97+index*631);
+  return {id,stem:q.stem,type:'mcq',options:options.map(o=>o.text),answer:options.findIndex(o=>o.correct),
+   marks:tier==='easy'&&i<bp.half ? .5 : 1,tier};
+ }));
+ const written=bp.written.map(([id,instruction,criteria])=>({
+  id,stem:byId.get(id).stem,instruction,criteria,marks:criteria.length,type:'written'
+ }));
+ return {name:'Mock Exam '+(index+1),mcq:examShuffle(choices,3109+index*7919),written,
+  counts:tiers.map(t=>bp[t].length)};
+}
+const mockExams=examBlueprints.map(buildExam);
+
+let examState=null;
+const examStorageKey='ct-mat117-mock-exams-v1';
+let examAttempts={};
+try{
+ const saved=JSON.parse(localStorage.getItem(examStorageKey)||'{}');
+ mockExams.forEach((e,i)=>{
+  const s=saved[i],len=e.mcq.length+e.written.length;
+  if(!s||!Array.isArray(s.answers)||!Array.isArray(s.responses))return;
+  examAttempts[i]={
+   answers:e.mcq.map((q,j)=>Number.isInteger(s.answers[j])&&s.answers[j]>=0&&s.answers[j]<q.options.length?s.answers[j]:null),
+   responses:e.written.map((q,j)=>typeof s.responses[j]==='string'?s.responses[j]:''),
+   checks:e.written.map((q,j)=>q.criteria.map((_,k)=>s.checks?.[j]?.[k]===true)),
+   reviewed:e.written.map((q,j)=>s.reviewed?.[j]===true),
+   pos:Number.isInteger(s.pos)&&s.pos>=0&&s.pos<len?s.pos:0,submitted:s.submitted===true
+  };
+ });
+}catch(_){}
+function saveExams(){try{localStorage.setItem(examStorageKey,JSON.stringify(examAttempts))}catch(_){}}
+function examHomeMarkup(){
+ return '<section><div class="section-head"><div><h2>Mock exams</h2><p>Four 50-mark exams. Each has 35 MCQ marks and 15 written marks.</p></div></div><div class="grid exam-grid">'+
+ mockExams.map((e,i)=>{
+  const a=examAttempts[i],status=a?(a.submitted?'View results':'Resume exam'):'Start exam';
+  return '<button class="part exam-card" data-exam="'+i+'"><span class="num">E'+(i+1)+'</span><span><strong>'+e.name+'</strong><span class="sub">'+e.mcq.length+' MCQs · '+e.written.length+' written</span><span class="exam-card-tier">'+e.counts[0]+' easy · '+e.counts[1]+' medium · '+e.counts[2]+' hard</span><span class="exam-card-status">'+status+'</span></span><span class="arrow" aria-hidden="true">›</span></button>';
+ }).join('')+'</div><p class="note">Difficulty is estimated for practice. MCQs carry 0.5 or 1 mark as shown on each question. Written answers use a suggested self-marking guide after submission.</p></section>';
+}
+function openExam(index,reset=false){
+ const e=mockExams[index];if(!e)return;
+ session=null;
+ if(reset||!examAttempts[index]){
+  examAttempts[index]={answers:e.mcq.map(()=>null),responses:e.written.map(()=>''),
+   checks:e.written.map(q=>q.criteria.map(()=>false)),reviewed:e.written.map(()=>false),pos:0,submitted:false};
+ }
+ examState={index,a:examAttempts[index]};saveExams();renderExam();top();
+}
+function examItems(){const e=mockExams[examState.index];return [...e.mcq,...e.written]}
+function examAnswered(){
+ const a=examState.a;return a.answers.filter(v=>v!==null).length+a.responses.filter(v=>v.trim()).length;
+}
+function examDialog(title,message,label,action){
+ const d=document.getElementById('exam-dialog');
+ d.querySelector('h2').textContent=title;d.querySelector('p').textContent=message;
+ const confirm=d.querySelector('[data-confirm]');confirm.textContent=label;
+ confirm.onclick=()=>{d.close();action()};
+ d.showModal();
+}
+function requestSubmitExam(){
+ const a=examState.a,remaining=examItems().length-examAnswered();
+ examDialog('Submit this exam?',remaining?remaining+' unanswered questions will receive zero marks. You can keep working or submit now.':'Your MCQs will be scored and the written marking guides will appear.',
+  'Submit exam',()=>{a.submitted=true;a.responses.forEach((v,i)=>{if(!v.trim())a.reviewed[i]=true});saveExams();renderExam();top()});
+}
+function examMap(items){
+ const a=examState.a,e=mockExams[examState.index];
+ return '<div class="navgrid exam-map">'+items.map((q,i)=>{
+  const done=i<e.mcq.length?a.answers[i]!==null:!!a.responses[i-e.mcq.length].trim();
+  return '<button class="navnum '+(done?'done ':'')+(i===a.pos?'current':'')+'" data-exam-nav="'+i+'" aria-label="Exam question '+(i+1)+(done?', answered':', unanswered')+'">'+(i+1)+'</button>';
+ }).join('')+'</div>';
+}
+function updateExamProgress(){
+ if(!examState)return;
+ const n=examAnswered(),total=examItems().length,a=examState.a,e=mockExams[examState.index];
+ app.querySelectorAll('.exam-progress').forEach(el=>el.textContent=n+' / '+total+' answered');
+ app.querySelectorAll('[data-exam-nav]').forEach(b=>{
+  const i=+b.dataset.examNav,done=i<e.mcq.length?a.answers[i]!==null:!!a.responses[i-e.mcq.length].trim();
+  b.classList.toggle('done',done);b.setAttribute('aria-label','Exam question '+(i+1)+(done?', answered':', unanswered'));
+ });
+}
+function renderExam(){
+ if(!examState)return home();
+ const e=mockExams[examState.index],a=examState.a,items=examItems(),q=items[a.pos],n=examAnswered();
+ if(a.submitted)return examResults();
+ const written=q.type==='written',wi=a.pos-e.mcq.length,selected=a.answers[a.pos];
+ const content=written?
+  '<p class="sub exam-instruction">'+esc(q.instruction)+'</p><textarea class="written review" id="exam-response" maxlength="12000" placeholder="Write your answer here…">'+esc(a.responses[wi])+'</textarea>':
+  '<div class="options">'+q.options.map((v,i)=>'<button class="option '+(selected===i?'exam-selected':'')+'" data-exam-opt="'+i+'" aria-pressed="'+(selected===i)+'"><span class="letter">'+letters[i]+'</span><span class="opt-text">'+esc(v)+'</span></button>').join('')+'</div>';
+ const map='<div class="scoreline"><span class="exam-progress">'+n+' / '+items.length+' answered</span></div>'+examMap(items);
+ app.innerHTML='<div class="toolbar"><button class="btn" id="exam-home">‹ All practice</button><button class="btn primary" id="exam-submit">Submit exam</button></div>'+
+ '<div class="quiz-layout"><div><section class="panel quiz"><div class="meta"><span class="pill">'+e.name+'</span><span class="exam-progress">'+n+' / '+items.length+' answered</span></div>'+
+ '<div class="eyebrow exam-label">Question '+(a.pos+1)+' · '+(written?'Written':'Multiple choice')+' · '+q.marks+' '+(q.marks===1?'mark':'marks')+'</div>'+
+ '<h2 class="stem">'+esc(q.stem)+'</h2>'+content+
+ '<div class="actions"><button class="btn" id="exam-prev" '+(a.pos===0?'disabled':'')+'>‹ Back</button><button class="btn primary" id="exam-next" '+(a.pos===items.length-1?'disabled':'')+'>Next ›</button></div></section>'+
+ '<details class="panel mobile-nav"><summary>Exam question map</summary>'+map+'</details></div>'+
+ '<aside class="panel side desktop-nav"><h3>Exam question map</h3>'+map+'</aside></div>';
+ const move=i=>{a.pos=i;saveExams();renderExam();top()};
+ app.querySelector('#exam-home').onclick=()=>{saveExams();home();top()};
+ app.querySelector('#exam-submit').onclick=requestSubmitExam;
+ app.querySelector('#exam-prev').onclick=()=>{if(a.pos>0)move(a.pos-1)};
+ app.querySelector('#exam-next').onclick=()=>{if(a.pos<items.length-1)move(a.pos+1)};
+ app.querySelectorAll('[data-exam-nav]').forEach(b=>b.onclick=()=>move(+b.dataset.examNav));
+ app.querySelectorAll('[data-exam-opt]').forEach(b=>b.onclick=()=>{
+  a.answers[a.pos]=+b.dataset.examOpt;saveExams();
+  app.querySelectorAll('[data-exam-opt]').forEach(x=>{const on=x===b;x.classList.toggle('exam-selected',on);x.setAttribute('aria-pressed',String(on))});
+  updateExamProgress();
+ });
+ const response=app.querySelector('#exam-response');
+ if(response)response.oninput=()=>{a.responses[wi]=response.value;saveExams();updateExamProgress()};
+}
+function examScores(){
+ const e=mockExams[examState.index],a=examState.a;
+ const mc=e.mcq.reduce((sum,q,i)=>sum+(a.answers[i]===q.answer?q.marks:0),0);
+ const written=e.written.reduce((sum,q,i)=>sum+(a.responses[i].trim()?a.checks[i].filter(Boolean).length:0),0);
+ return {mc,written,total:mc+written,complete:a.reviewed.every(Boolean)};
+}
+function formatMarks(n){return Number.isInteger(n)?String(n):n.toFixed(1)}
+function refreshExamScore(){
+ const s=examScores();
+ app.querySelector('#exam-total').textContent=formatMarks(s.total)+' / 50';
+ app.querySelector('#exam-mc-score').textContent=formatMarks(s.mc)+' / 35';
+ app.querySelector('#exam-written-score').textContent=s.written+' / 15';
+ app.querySelector('#exam-score-status').textContent=s.complete?'Self-review complete':'Provisional score · finish the written self-review';
+}
+function examResults(){
+ const e=mockExams[examState.index],a=examState.a;
+ const mcReview=e.mcq.map((q,i)=>{
+  const selected=a.answers[i],correct=selected===q.answer;
+  return '<details class="exam-review"><summary>Q'+(i+1)+' · '+(correct?'Correct':selected===null?'Unanswered':'Incorrect')+' · '+(correct?formatMarks(q.marks):'0')+' / '+formatMarks(q.marks)+'</summary>'+
+   '<p>'+esc(q.stem)+'</p><p>Your answer: '+(selected===null?'Unanswered':esc(q.options[selected]))+'</p><p><strong>Correct answer:</strong> '+esc(q.options[q.answer])+'</p></details>';
+ }).join('');
+ const written=e.written.map((q,i)=>{
+  const blank=!a.responses[i].trim();
+  return '<section class="panel written-review"><div class="eyebrow exam-label">Written question '+(i+1)+' · '+q.marks+' marks</div>'+
+   '<h3>'+esc(q.stem)+'</h3><p class="sub">'+esc(q.instruction)+'</p>'+
+   '<div class="response-preview"><strong>Your response</strong><p>'+esc(blank?'No response submitted.':a.responses[i])+'</p></div>'+
+   '<h4>Suggested marking guide</h4><p class="note">Tick each point your answer covers. Each point is worth 1 mark.</p>'+
+   q.criteria.map((c,k)=>'<label class="criterion"><input type="checkbox" data-criterion="'+i+':'+k+'" '+(a.checks[i][k]&&!blank?'checked':'')+' '+(blank?'disabled':'')+'><span>'+esc(c)+' <b>· 1 mark</b></span></label>').join('')+
+   '<button class="btn '+(a.reviewed[i]?'':'primary')+'" data-reviewed="'+i+'" '+(blank?'disabled':'')+'>'+(a.reviewed[i]?'Reviewed ✓':'Mark as reviewed')+'</button></section>';
+ }).join('');
+ app.innerHTML='<section class="panel summary"><div class="eyebrow">'+e.name+' · Results</div><h2>Exam score</h2><div class="bigscore" id="exam-total"></div><p class="sub" id="exam-score-status"></p>'+
+ '<div class="exam-score-grid"><div><strong>Multiple choice</strong><span id="exam-mc-score"></span></div><div><strong>Written</strong><span id="exam-written-score"></span></div></div>'+
+ '<div class="actions"><button class="btn" id="exam-home">All practice</button><button class="btn primary" id="exam-retake">Retake exam</button></div></section>'+
+ '<section class="exam-results"><div class="section-head"><div><h2>Written self-review</h2><p>These suggested criteria are for practice. Your instructor may grade differently.</p></div></div>'+written+'</section>'+
+ '<section class="exam-results"><div class="section-head"><div><h2>MCQ answer review</h2><p>Expand a question to see the correct answer.</p></div></div>'+mcReview+'</section>';
+ refreshExamScore();
+ app.querySelector('#exam-home').onclick=()=>{home();top()};
+ app.querySelector('#exam-retake').onclick=()=>examDialog('Retake this exam?','Your saved answers and self-review for this exam will be cleared.','Start a new attempt',()=>openExam(examState.index,true));
+ app.querySelectorAll('[data-criterion]').forEach(b=>b.onchange=()=>{
+  const [i,k]=b.dataset.criterion.split(':').map(Number);a.checks[i][k]=b.checked;a.reviewed[i]=false;saveExams();
+  const mark=app.querySelector('[data-reviewed="'+i+'"]');mark.textContent='Mark as reviewed';mark.classList.add('primary');refreshExamScore();
+ });
+ app.querySelectorAll('[data-reviewed]').forEach(b=>b.onclick=()=>{
+  a.reviewed[+b.dataset.reviewed]=true;saveExams();b.textContent='Reviewed ✓';b.classList.remove('primary');refreshExamScore();
+ });
+}
+const examDialogElement=document.createElement('dialog');
+examDialogElement.id='exam-dialog';examDialogElement.className='restart-dialog';
+examDialogElement.setAttribute('aria-labelledby','exam-dialog-title');
+examDialogElement.innerHTML='<div class="restart-content"><h2 id="exam-dialog-title"></h2><p></p><div class="restart-actions"><button class="btn" data-cancel>Cancel</button><button class="btn primary" data-confirm>Confirm</button></div></div>';
+document.body.appendChild(examDialogElement);
+examDialogElement.querySelector('[data-cancel]').onclick=()=>examDialogElement.close();
+
  let session=null,position=0,answers=[],drafts=[];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const range=p=>p.items[0].id+'–'+p.items[p.items.length-1].id;
 const countText=n=>n+' question'+(n===1?'':'s');
 const art=`<svg class="hero-art" viewBox="0 0 340 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="glass" x2="1" y2="1"><stop stop-color="#a8c5ff" stop-opacity=".5"/><stop offset="1" stop-color="#52e2ca" stop-opacity=".1"/></linearGradient><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#b6d7ff" opacity=".3"/></pattern></defs><rect width="340" height="300" fill="url(#dots)"/><g transform="translate(38 19)"><path d="M145 8 267 75 267 211 145 280 23 211 23 75Z" fill="url(#glass)" stroke="#b6ddff" stroke-opacity=".6" stroke-width="1.5"/><path d="m23 75 122 69 122-69M145 144v136M84 42l122 69v137M206 42 84 111v137M23 143l122 69 122-69" fill="none" stroke="#a7d6ff" stroke-opacity=".55" stroke-width="1.5"/><path d="m84 111 61-35 61 35-61 35Z" fill="#56decb" fill-opacity=".35" stroke="#7ef4dc" stroke-width="2"/><g fill="#b7fff0"><circle cx="145" cy="76" r="4"/><circle cx="145" cy="146" r="4"/><circle cx="267" cy="75" r="3"/><circle cx="23" cy="143" r="3"/><circle cx="145" cy="212" r="3"/></g></g></svg>`;
 function home(){
- session=null;
+ session=null;examState=null;
  app.innerHTML=`<section class="hero">${art}<div class="eyebrow"><span class="dot"></span> Course practice</div><h1>Critical Thinking<br>Question Bank</h1><p>Work through the full MAT117 bank in order, with instant feedback on every multiple-choice answer.</p><div class="stats"><span class="stat"><b>${BANK.length}</b> questions</span><span class="stat"><b>${parts.length}</b> parts</span><span class="stat"><b>20</b> per part</span></div></section>
  <section><div class="section-head"><div><h2>Practice by part</h2><p>Choose a part to start a fresh attempt.</p></div></div><div class="grid">${parts.map((p,i)=>`<button class="part" data-part="${i}"><span class="num">${String(i+1).padStart(2,'0')}</span><span><strong>${p.name}</strong><span class="sub">Q${range(p)} · ${p.items.length} items</span></span><span class="arrow" aria-hidden="true">›</span></button>`).join('')}</div></section>
  <section><div class="section-head"><div><h2>Practice by answer length</h2><p>Explore the multiple-choice questions in their original order.</p></div></div><div class="grid special">${groups.map((g,i)=>`<button class="part" data-group="${i}"><span class="num">${i===0?'A+':'≠'}</span><span><strong>${g.name}</strong><span class="sub">${countText(g.items.length)}</span></span><span class="arrow" aria-hidden="true">›</span></button>`).join('')}</div><p class="note">Length is measured in characters, excluding option labels. Ties belong to “not longest.” Written questions are excluded from these sets.</p></section>`;
   app.insertAdjacentHTML('beforeend',extras.map((g,i)=>`<section class="extra"><div class="section-head"><div><h2>${g.name}</h2><p>${i===0?'Practice questions with three matching or closely worded choices, or closely matching question wording.':'Practice all questions labeled Case Study or Case Example.'}</p></div></div><div class="grid"><button class="part" data-extra="${i}"><span class="num">${i===0?'≈':'CS'}</span><span><strong>Practice ${g.name.toLowerCase()}</strong><span class="sub">${countText(g.items.length)} · Original order</span></span><span class="arrow" aria-hidden="true">›</span></button></div></section>`).join(''));
+  app.insertAdjacentHTML('beforeend',examHomeMarkup());
+  app.querySelectorAll('[data-exam]').forEach(b=>b.onclick=()=>openExam(+b.dataset.exam));
   app.querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>start(parts[+b.dataset.part]));
  app.querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>start(groups[+b.dataset.group]));
   app.querySelectorAll('[data-extra]').forEach(b=>b.onclick=()=>start(extras[+b.dataset.extra]));
