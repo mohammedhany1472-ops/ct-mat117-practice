@@ -35,6 +35,21 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,5.5vw,62px);line-height:1.05;letter-
 .restart-actions .btn{min-height:46px}
 @media(max-width:380px){.restart-actions{flex-direction:column-reverse}.restart-actions .btn{width:100%}}
 @media(prefers-reduced-motion:no-preference){.restart-dialog[open]{animation:dialog-in .18s ease-out}@keyframes dialog-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}}
+.result-nav{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:26px;text-align:left}
+.result-link{display:flex;align-items:center;gap:12px;min-height:84px;padding:15px;border:1px solid;border-radius:17px;text-align:left;transition:transform .18s,box-shadow .18s;min-width:0}
+.result-link.previous{background:#f0edff;border-color:#c8bdf8;color:#493393}
+.result-link.next{background:#dff6f0;border-color:#8acdbd;color:#075e51;flex-direction:row-reverse;text-align:right}
+.result-link:not(:disabled):hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.result-link:disabled{opacity:.55}
+.result-icon{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:13px;background:#ded6ff}
+.next .result-icon{background:#b9e9da}
+.result-link strong,.result-link small{display:block;overflow-wrap:anywhere}
+.result-link small{font-size:12px;font-weight:550;margin-top:3px}
+.related-hint{margin:0 0 18px;padding:12px;border-radius:12px;background:#f1f4ff;color:var(--muted);font-size:13px}
+.related-hint button{border:1px solid #bac7ef;border-radius:8px;background:white;color:#304dc0;padding:5px 9px;margin:4px 3px 0 0;min-height:32px}
+.extra .num{background:#e3f2ff;color:#245485}
+.extra .part:nth-child(2) .num{background:#f1e9ff;color:#603b96}
+@media(max-width:480px){.result-nav{grid-template-columns:1fr}.result-link{min-height:66px;padding:11px}.result-icon{width:36px;height:36px}}
 </style>
 </head>
 <body>
@@ -60,6 +75,10 @@ const letters=['A','B','C','D'];
 const longest=q=>q.type==='mcq' && q.options[q.answer].length>Math.max(...q.options.filter((_,i)=>i!==q.answer).map(s=>s.length));
 const parts=Array.from({length:Math.ceil(BANK.length/20)},(_,i)=>({name:'Part '+(i+1),items:BANK.slice(i*20,i*20+20),kind:'part'}));
 const groups=[{name:'Correct answer is longest',items:BANK.filter(longest),kind:'long'},{name:'Correct answer is not longest',items:BANK.filter(q=>q.type==='mcq'&&!longest(q)),kind:'other'}];
+ const relatedQuestions={"62":[63,74,76],"63":[62,74,76],"74":[62,63,76],"76":[62,63,74],"78":[85],"79":[91],"85":[78],"91":[79],"92":[112],"97":[99,113,115,145,150,151],"99":[97,113,115,145],"112":[92],"113":[97,99,115,145],"115":[97,99,113,145,150,151],"118":[129],"119":[145],"129":[118],"145":[97,99,113,115,119,150,151],"150":[97,115,145,151],"151":[97,115,145,150],"153":[169],"169":[153],"215":[222,238],"222":[215,238],"238":[215,222],"252":[256],"255":[260],"256":[252],"260":[255]};
+ const caseIds=new Set([33,34,35,36,70,150,151,154,156,158,160,162,164,203,204,222,223]);
+ const extras=[{name:'Similar questions',kind:'similar',items:BANK.filter(q=>relatedQuestions[q.id])},{name:'Case studies',kind:'cases',items:BANK.filter(q=>caseIds.has(q.id))}];
+ const extraSets=[...groups,...extras];
  let session=null,position=0,answers=[],drafts=[];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const range=p=>p.items[0].id+'–'+p.items[p.items.length-1].id;
@@ -70,8 +89,10 @@ function home(){
  app.innerHTML=`<section class="hero">${art}<div class="eyebrow"><span class="dot"></span> Course practice</div><h1>Critical Thinking<br>Question Bank</h1><p>Work through the full MAT117 bank in order, with instant feedback on every multiple-choice answer.</p><div class="stats"><span class="stat"><b>${BANK.length}</b> questions</span><span class="stat"><b>${parts.length}</b> parts</span><span class="stat"><b>20</b> per part</span></div></section>
  <section><div class="section-head"><div><h2>Practice by part</h2><p>Choose a part to start a fresh attempt.</p></div></div><div class="grid">${parts.map((p,i)=>`<button class="part" data-part="${i}"><span class="num">${String(i+1).padStart(2,'0')}</span><span><strong>${p.name}</strong><span class="sub">Q${range(p)} · ${p.items.length} items</span></span><span class="arrow" aria-hidden="true">›</span></button>`).join('')}</div></section>
  <section><div class="section-head"><div><h2>Practice by answer length</h2><p>Explore the multiple-choice questions in their original order.</p></div></div><div class="grid special">${groups.map((g,i)=>`<button class="part" data-group="${i}"><span class="num">${i===0?'A+':'≠'}</span><span><strong>${g.name}</strong><span class="sub">${countText(g.items.length)}</span></span><span class="arrow" aria-hidden="true">›</span></button>`).join('')}</div><p class="note">Length is measured in characters, excluding option labels. Ties belong to “not longest.” Written questions are excluded from these sets.</p></section>`;
- app.querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>start(parts[+b.dataset.part]));
+  app.insertAdjacentHTML('beforeend',extras.map((g,i)=>`<section class="extra"><div class="section-head"><div><h2>${g.name}</h2><p>${i===0?'Practice questions with three matching or closely worded choices, or closely matching question wording.':'Practice all questions labeled Case Study or Case Example.'}</p></div></div><div class="grid"><button class="part" data-extra="${i}"><span class="num">${i===0?'≈':'CS'}</span><span><strong>Practice ${g.name.toLowerCase()}</strong><span class="sub">${countText(g.items.length)} · Original order</span></span><span class="arrow" aria-hidden="true">›</span></button></div></section>`).join(''));
+  app.querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>start(parts[+b.dataset.part]));
  app.querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>start(groups[+b.dataset.group]));
+  app.querySelectorAll('[data-extra]').forEach(b=>b.onclick=()=>start(extras[+b.dataset.extra]));
 }
 function top(){window.scrollTo({top:0,behavior:'instant'})}
  function start(p){session=p;position=0;answers=Array(p.items.length).fill(null);drafts=Array(p.items.length).fill('');render();top()}
@@ -91,7 +112,15 @@ function render(){
  }
  const side=`<h3>Question map</h3><div class="scoreline"><span>${t.done} / ${session.items.length} completed</span></div>${navigation()}<p class="note">Green means correct or reviewed. Red means incorrect.</p>`;
  app.innerHTML=`<div class="toolbar"><button class="btn" id="home">‹ All parts</button><button class="btn quiet" id="restart">↻ Restart</button></div><div class="quiz-layout"><div><section class="panel quiz"><div class="meta"><span class="pill">${esc(session.name)}</span><span>${t.done} / ${session.items.length} completed</span></div><div class="track"><div class="fill" style="width:${100*t.done/session.items.length}%"></div></div><div class="eyebrow" style="color:#52617a;margin-bottom:8px">Question ${q.id} · ${q.type==='mcq'?'Multiple choice':'Written'}</div><h2 class="stem">${esc(q.stem)}</h2>${content}<div class="actions"><button class="btn" id="prev" ${position===0?'disabled':''}>‹ Back</button><button class="btn primary" id="next" ${!locked?'disabled':''}>${t.done===session.items.length?'View results':position===session.items.length-1?'Next unanswered':'Next ›'}</button></div></section><details class="panel mobile-nav"><summary>Question map</summary>${side}</details></div><aside class="panel side desktop-nav">${side}<div class="scoreline"><span>Correct</span><b>${t.correct}</b></div></aside></div>`;
- app.querySelector('#home').onclick=()=>{home();top()};
+  if(session.kind==='similar'||session.kind==='cases'){
+    const ids=relatedQuestions[q.id]||[];
+    if(ids.length){
+      const links=ids.map(id=>session.items.some(item=>item.id===id)?`<button data-related="${id}">Q${id}</button>`:`<span>Q${id} </span>`).join('');
+      app.querySelector('.stem').insertAdjacentHTML('afterend',`<div class="related-hint">Related questions in the bank<br>${links}</div>`);
+      app.querySelectorAll('[data-related]').forEach(b=>b.onclick=()=>{position=session.items.findIndex(item=>item.id===+b.dataset.related);render();top()});
+    }
+  }
+  app.querySelector('#home').onclick=()=>{home();top()};
  app.querySelector('#restart').onclick=()=>{document.getElementById('restart-dialog').showModal()};
  app.querySelector('#prev').onclick=()=>{if(position>0){position--;render();top()}};
  app.querySelector('#next').onclick=()=>{if(!locked)return;if(t.done===session.items.length){finish();return}if(position===session.items.length-1)position=answers.findIndex(a=>a===null);else position++;render();top()};
@@ -100,10 +129,21 @@ function render(){
  const review=app.querySelector('#review');if(review)review.onclick=()=>{const value=response.value.trim();if(!value){response.focus();return}answers[position]=value;render()};
  bindNav();
 }
-function finish(){
+ function resultNavigation(){
+  const sequence=session.kind==='part'?parts:extraSets;
+  const index=sequence.indexOf(session);
+  const arrow=direction=>`<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${direction<0?'M19 12H5 M11 18l-6-6 6-6':'M5 12h14 M13 6l6 6-6 6'}"/></svg>`;
+  return `<nav class="result-nav" aria-label="Part navigation">${[-1,1].map(step=>{
+    const target=sequence[index+step], label=step<0?'Previous part':'Next part';
+    return `<button class="result-link ${step<0?'previous':'next'}" data-step="${step}" ${target?'':'disabled'}><span class="result-icon">${arrow(step)}</span><span><strong>${label}</strong><small>${target?esc(target.name):step<0?'First part':'Last part'}</small></span></button>`;
+  }).join('')}</nav>`;
+ }
+ function finish(){
  const t=totals(),mc=t.correct+t.wrong;
  app.innerHTML=`<section class="panel summary"><div class="eyebrow" style="color:var(--teal)">Set complete</div><h2 style="margin:8px 0">${esc(session.name)}</h2><div class="bigscore">${mc?Math.round(100*t.correct/mc)+'%':'Reviewed'}</div><p class="sub">${t.correct} correct · ${t.wrong} incorrect${t.written?' · '+t.written+' written reviewed':''}</p><div class="actions"><button class="btn" id="home">All parts</button><button class="btn" id="reviewall">Review answers</button><button class="btn primary" id="again">↻ Try again</button></div></section>`;
- app.querySelector('#home').onclick=()=>{home();top()};app.querySelector('#again').onclick=()=>start(session);app.querySelector('#reviewall').onclick=()=>{position=0;render();top()};top();
+  app.querySelector('.summary').insertAdjacentHTML('beforeend',resultNavigation());
+  app.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const sequence=session.kind==='part'?parts:extraSets;const target=sequence[sequence.indexOf(session)+Number(b.dataset.step)];if(target)start(target)});
+  app.querySelector('#home').onclick=()=>{home();top()};app.querySelector('#again').onclick=()=>start(session);app.querySelector('#reviewall').onclick=()=>{position=0;render();top()};top();
 }
 const restartDialog=document.getElementById('restart-dialog');
 document.getElementById('restart-cancel').onclick=()=>restartDialog.close();
